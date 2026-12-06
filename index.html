@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfccc4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0d0f" media="(prefers-color-scheme: dark)">
+<meta name="description" content="9패드 송메이커 — 46종 악기 라이브러리와 16스텝 시퀀서, 마스터 이펙트를 담은 웹 샘플러">
+<title>9패드 송메이커</title>
+<link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+<div class="unit">
+  <div class="screw s1"></div><div class="screw s2"></div>
+  <div class="screw s3"></div><div class="screw s4"></div>
+
+  <!-- ── 브랜드 / 레벨미터 ─────────────────────────── -->
+  <header class="brand">
+    <div class="logo">SAMPLE<span>9</span></div>
+    <div class="sub">Polyphonic Pad Sampler</div>
+    <div class="brandR">
+      <div class="meter">
+        <div class="mrow" id="mrowL"></div>
+        <div class="mrow" id="mrowR"></div>
+      </div>
+      <div class="pw"><i></i><span>PWR</span></div>
+    </div>
+  </header>
+
+  <!-- ── LCD: 패턴 · 스코프 · BPM ──────────────────── -->
+  <div class="lcd">
+    <div class="lcdrow">
+      <div class="lcdPatBlock"><b id="lcdPat">A</b><span>PATTERN</span></div>
+      <canvas id="scope" width="300" height="68"></canvas>
+      <div class="lcdBpmBlock"><b id="lcdBpm">76</b><span>BPM</span></div>
+    </div>
+    <div class="lcdfoot"><span id="lcdStatus">READY</span><span id="lcdInfo">BANK 0/46</span></div>
+  </div>
+
+  <!-- ── 트랜스포트 ────────────────────────────────── -->
+  <div class="transport">
+    <button class="tb play" id="playBtn" type="button" aria-label="재생"><i class="tri"></i><span>PLAY</span></button>
+    <button class="tb rec" id="recBtn" type="button" aria-label="녹음"><i class="dot"></i><span>REC</span></button>
+    <button class="tb" id="metroBtn" type="button" aria-label="메트로놈"><i class="dot"></i><span>METRO</span></button>
+    <button class="tb bpm" id="bpmDown" type="button" aria-label="템포 내리기">−</button>
+    <button class="tb bpm" id="bpmUp" type="button" aria-label="템포 올리기">＋</button>
+  </div>
+
+  <div class="stage">
+    <!-- ── 3×3 패드 + 패드 인스펙터 ───────────────── -->
+    <section class="padsArea">
+      <div class="padsHead">
+        <span class="silks">Pads · 3×3</span>
+        <span class="hint" id="padHint">패드를 누르면 소리가 나요</span>
+      </div>
+      <div class="pads" id="pads"></div>
+
+      <div class="insp">
+        <div class="inspHead">
+          <span class="tagp" id="inspNum">P1</span>
+          <span class="tagi" id="inspName">808 킥</span>
+          <span class="tagc" id="inspCat">DRUM</span>
+        </div>
+        <div class="knobs" id="padKnobs"></div>
+      </div>
+    </section>
+
+    <!-- ── 모드 탭: SOUND / SEQ / FX / SONG ───────── -->
+    <section class="right">
+      <nav class="modes" id="modes">
+        <button class="mtab on" data-tab="sound" type="button"><i></i>SOUND</button>
+        <button class="mtab" data-tab="seq" type="button"><i></i>SEQ</button>
+        <button class="mtab" data-tab="fx" type="button"><i></i>FX</button>
+        <button class="mtab" data-tab="song" type="button"><i></i>SONG</button>
+      </nav>
+      <div class="panels">
+        <div class="panel on" data-panel="sound">
+          <div class="phead"><h2>Sound Library</h2><span class="note" id="libHint">패드를 고르고 담기</span></div>
+          <div class="kitrow" id="kitRow"></div>
+          <div class="catrow" id="catRow"></div>
+          <div class="instlist" id="instList"></div>
+        </div>
+
+        <div class="panel" data-panel="seq">
+          <div class="phead"><h2>Step Sequencer</h2><span class="note">16스텝 · 9트랙</span></div>
+          <div class="pattabs" id="patTabs"></div>
+          <div class="seqwrap"><div class="seqgrid" id="grid"></div></div>
+          <div class="seqfoot">
+            <button class="sbtn" id="clearBtn" type="button">패턴 지우기</button>
+            <button class="sbtn" id="copyBtn" type="button">다음 패턴으로 복사</button>
+          </div>
+        </div>
+
+        <div class="panel" data-panel="fx">
+          <div class="phead"><h2>Master FX</h2><span class="note">실시간</span></div>
+          <div class="fxgrid" id="fxKnobs"></div>
+          <div class="fxnote">
+            패드별 <b>PITCH · ATTACK · REL · VOL</b>은 패드 아래 노브에서 조절해요.<br>
+            리버브는 스튜디오 룸, 에코는 테이프 딜레이, 로우패스는 톤, 드라이브는 아날로그 색감이에요.
+          </div>
+        </div>
+
+        <div class="panel" data-panel="song">
+          <div class="phead"><h2>Song Chain</h2><span class="note">A→B→C→D 이어 붙이기</span></div>
+          <div class="songrow" id="songRow"></div>
+          <div class="songctl">
+            <button class="sbtn" id="songBtn" type="button">SONG 재생</button>
+            <button class="sbtn" id="clearSongBtn" type="button">체인 비우기</button>
+          </div>
+          <div class="phead"><h2>Export / Import</h2></div>
+          <textarea class="jsonbox" id="jsonBox" spellcheck="false" placeholder="내보내기를 누르면 곡 데이터가 여기에 나와요"></textarea>
+          <div class="dlrow">
+            <button class="sbtn" id="expBtn" type="button">JSON 내보내기</button>
+            <button class="sbtn" id="impBtn" type="button">가져오기</button>
+            <a class="sbtn" id="dlBtn" download="sample9-song.json" style="display:none"></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer><span>Sample·9 · Web Audio Engine</span><span id="footInfo">46 Sounds / 4 Kits</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>
