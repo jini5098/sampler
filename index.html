@@ -122,6 +122,12 @@
             <button class="sbtn" id="songBtn" type="button">SONG 재생</button>
             <button class="sbtn" id="clearSongBtn" type="button">체인 비우기</button>
           </div>
+          <div class="phead"><h2>Audio Export (WAV)</h2><span class="note" id="wavStatus">16-bit 스테레오</span></div>
+          <div class="wavrow">
+            <button class="sbtn accent" id="wavPatBtn" type="button">현재 패턴 WAV</button>
+            <button class="sbtn accent" id="wavSongBtn" type="button">SONG 전체 WAV</button>
+          </div>
+          <a class="sbtn wavdl" id="wavDlBtn" download="sample9.wav" style="display:none"></a>
           <div class="phead"><h2>Export / Import</h2></div>
           <textarea class="jsonbox" id="jsonBox" spellcheck="false" placeholder="내보내기를 누르면 곡 데이터가 여기에 나와요"></textarea>
           <div class="dlrow">

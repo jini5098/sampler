@@ -256,10 +256,15 @@
   .cell.hd.beat{color:#9a9ca2}
   .cell.lab{position:sticky;left:0;z-index:2;background:var(--panel,#1f2024);
     display:flex;flex-direction:column;justify-content:center;padding-left:1px;
-    border-right:1px solid rgba(255,255,255,.05)}
+    border-right:1px solid rgba(255,255,255,.05);cursor:pointer;user-select:none;touch-action:manipulation}
   .cell.lab b{font-family:"JetBrains Mono",monospace;font-size:7px;color:#66686e;line-height:1}
   .cell.lab span{font-size:8.5px;font-weight:600;color:#b9bbc1;line-height:1.2;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32px}
+  .cell.lab.muted b,.cell.lab.muted span{color:#55575e;text-decoration:line-through}
+  .cell.lab.muted::after{content:"M";position:absolute;right:2px;top:2px;font-size:6.5px;color:#ff8f75;font-weight:700}
+  .st.muted{opacity:.32}
+  .pad.muted{opacity:.62}
+  .pad.muted .pnum::after{content:" MUTE";color:#ff8f75;font-size:7px;margin-left:4px;font-weight:700}
   .st{border:1px solid #2f3036;background:#26272c;padding:0;cursor:pointer;touch-action:manipulation;
     transition:background .08s}
   .st.beat{background:#2d2e34}
@@ -288,6 +293,11 @@
   .slot.cur{box-shadow:0 0 0 1px #dda23a}
   .slot.empty{color:#4a4b50}
   .songctl{display:flex;gap:5px;margin-bottom:9px}
+  .wavrow{display:flex;gap:5px;margin-bottom:6px}
+  .sbtn.accent{background:#2d2a20;color:#f2dfae;border-color:#695830}
+  .sbtn.accent:disabled{opacity:.55;cursor:wait}
+  .wavdl{display:grid;place-items:center;text-decoration:none;margin-bottom:9px;
+    background:#1f2a22;color:#a8e6b8;border-color:#35593f}
   .jsonbox{width:100%;height:74px;resize:vertical;border-radius:4px;border:1px solid #33343a;
     background:#111214;color:#9ea0a6;font-family:"JetBrains Mono",monospace;font-size:8.5px;
     padding:6px;line-height:1.5;min-width:0}

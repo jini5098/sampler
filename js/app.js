@@ -7,9 +7,10 @@ import { CATS, CATMAP, INSTR, INST, KITS, PATS, setSampleRate, Sampler } from '.
 import { FxChain, resumeContext } from '../lib/effects.js';
 import {
   LS, clamp, lsGet, lsSet, keyFx, keyChain,
-  createState, loadState, savePad, saveStep, applyKitData,
+  createState, loadState, savePad, saveStep, saveMute, applyKitData,
   Sequencer
 } from '../lib/sequencer.js';
+import { renderToWav } from '../lib/wav-export.js';
 
 /* =========================================================
    0. helpers
@@ -142,6 +143,7 @@ function renderPad(i){
   $(".pcat", el).textContent = cat.en;
   el.setAttribute("aria-label", (i+1)+"번 패드 "+inst.ko);
   el.classList.toggle("sel", i===S.sel);
+  el.classList.toggle("muted", !!(S.mute && S.mute[i]));
 }
 function renderAllPads(){
   for(var i=0;i<9;i++) renderPad(i);
@@ -431,6 +433,9 @@ function buildSeq(){
   for(var i=0;i<9;i++){
     var lab = document.createElement("div");
     lab.className = "cell lab";
+    lab.dataset.p = i;
+    lab.setAttribute("role", "button");
+    lab.setAttribute("aria-label", (i+1)+"번 트랙 음소거");
     lab.innerHTML = '<b>'+(i+1)+'</b><span></span>';
     g.appendChild(lab);
     labEls.push(lab.querySelector("span"));
@@ -445,22 +450,44 @@ function buildSeq(){
     }
   }
   g.addEventListener("click", function(e){
+    var lb = e.target.closest ? e.target.closest(".cell.lab") : null;
+    if(lb && lb.dataset.p != null){
+      toggleMute(+lb.dataset.p);
+      return;
+    }
     var c = e.target.closest ? e.target.closest(".st") : null;
     if(!c) return;
     toggleStep(+c.dataset.p, +c.dataset.s);
   });
+}
+function toggleMute(i){
+  if(!S.mute) S.mute = [false,false,false,false,false,false,false,false,false];
+  S.mute[i] = !S.mute[i];
+  saveMute(S);
+  renderMute();
+  renderPad(i);
+  toast("P"+(i+1)+" "+(S.mute[i] ? "음소거" : "음소거 해제"));
+}
+function renderMute(){
+  for(var i=0;i<9;i++){
+    var muted = !!(S.mute && S.mute[i]);
+    var lb = labEls[i] && labEls[i].parentElement;
+    if(lb) lb.classList.toggle("muted", muted);
+    if(cellEls[i]) for(var s=0;s<16;s++) cellEls[i][s].classList.toggle("muted", muted);
+  }
 }
 function renderSeqLabs(){
   for(var i=0;i<9;i++){
     if(!labEls[i]) continue;
     var inst = INST[S.pads[i].inst];
     labEls[i].textContent = inst ? inst.sh : "-";
-    labEls[i].title = inst ? inst.ko : "";
+    labEls[i].title = (inst ? inst.ko : "") + " (누르면 음소거)";
   }
 }
 function renderSeqAll(){
   for(var i=0;i<9;i++) for(var s=0;s<16;s++) syncStep(S.pat,i,s);
   renderSeqLabs();
+  renderMute();
 }
 function syncStep(p,i,s){
   if(p !== S.pat) return;
@@ -655,8 +682,39 @@ function frame(){
 }
 
 /* =========================================================
-   10. export / import
+   10. export / import / WAV audio render
    ========================================================= */
+async function exportWAV(mode){
+  var b1 = $("#wavPatBtn"), b2 = $("#wavSongBtn"), st = $("#wavStatus");
+  if(b1) b1.disabled = true;
+  if(b2) b2.disabled = true;
+  if(st) st.textContent = "오디오 렌더링 중…";
+  try{
+    var res = await renderToWav(S, mode, ac ? ac.sampleRate : 44100);
+    var url = URL.createObjectURL(res.blob);
+    var a = $("#wavDlBtn");
+    if(a.dataset.blob){ try{ URL.revokeObjectURL(a.dataset.blob); }catch(e){} }
+    var chain = S.chain.filter(function(v){ return v!==null; });
+    var fname = (mode === "song" && chain.length > 0)
+      ? "sample9-song-"+S.bpm+"bpm.wav"
+      : "sample9-pat"+PATS[S.pat]+"-"+S.bpm+"bpm.wav";
+    var mb = (res.size / (1024*1024)).toFixed(2);
+    a.dataset.blob = url;
+    a.href = url;
+    a.download = fname;
+    a.textContent = "WAV 다시 저장 ("+fname+" · "+mb+"MB)";
+    a.style.display = "grid";
+    a.click();
+    if(st) st.textContent = res.duration.toFixed(1)+"초 · "+mb+" MB";
+    toast("WAV 파일이 완성됐어요 ("+mb+"MB)");
+  }catch(e){
+    if(st) st.textContent = "렌더링 실패";
+    toast("WAV 렌더링을 지원하지 않는 브라우저예요");
+  }finally{
+    if(b1) b1.disabled = false;
+    if(b2) b2.disabled = false;
+  }
+}
 function exportJSON(){
   var o = {
     app: "sample-9", v: 1, bpm: S.bpm, metro: S.metro, fx: S.fx, chain: S.chain,
@@ -801,6 +859,8 @@ function wire(){
     for(var i=0;i<8;i++){ S.chain[i]=null; lsSet(keyChain(i),""); }
     renderSong(); toast("체인을 비웠어요");
   });
+  $("#wavPatBtn").addEventListener("click", function(){ exportWAV("pat"); });
+  $("#wavSongBtn").addEventListener("click", function(){ exportWAV("song"); });
   $("#expBtn").addEventListener("click", exportJSON);
   $("#impBtn").addEventListener("click", importJSON);
 
@@ -853,6 +913,8 @@ if(document.readyState === "loading"){
 /* light test hook (harmless) */
 window.__s9 = {
   S: S, INSTR: INSTR, INST: INST, seq: seq,
+  toggleMute: toggleMute,
+  renderToWav: function(mode){ return renderToWav(S, mode || "pat", 44100); },
   getBank: function(id){ return sampler ? sampler.get(id) : null; },
   hitPad: hitPad, startPlay: startPlay, stopPlay: stopPlay,
   trigger: function(i, vel, when){ if(sampler) sampler.trigger(S.pads[i], vel, when, i); },
